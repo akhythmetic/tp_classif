@@ -309,10 +309,18 @@ for (i in 1:nrow(airquality)){
 <br />
 
 - Utilisez la fonction *train* du package *caret* pour
-  - normaliser les données\
+
+  - normaliser les données
   - tester différentes valeurs de K et trouver le K optimal qui optimise le taux d'erreur moyen obtenu par validation croisée de type *M-fold* où $M=20$.
 
 Des informations sur le package caret : <http://topepo.github.io/caret/index.html>
+
+```{r}
+# cette variable enregriste par quel methode on va normaliser les donnees
+# ca ser un paramettre de la fonction train
+pre_process <- c("center", "scale")
+M <- 20
+```
 
 <br />
 
