@@ -234,6 +234,11 @@ k_max.acc
 
 Cette procédure nous permet d'obtenir la (ou les) valeur(s) de K pour lesquelles les performances sont les meilleures. Cependant, ces performances ont été évaluées avec un seul découpage en un jeu d'apprentissage et un jeu de validation : le risque est d'avoir créer, par hasard, des jeux de données qui ne sont pas représentatifs. L'idée est donc de reproduire plusieurs fois la procédure apprentissage/validation qu'on vient de faire (=faire des itérations). On va le faire pour quelques valeurs de K. L'intérêt est ensuite, pour chaque valeur de K, de regarder comment se comporte le taux d'erreur ou l'accuracy en fonction des itérations.
 
+```{r}
+Npop <- n_obs # 150
+taille.val <- round(Npop / 3)  # 50 : un tiers pour la validation
+```
+
 ```{r,eval=FALSE}
 vK = c(1:10) #différentes valeurs de K considérées
 imax=100 #nombre de fois où on réitère la procédure apprentissage/validation
