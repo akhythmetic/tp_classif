@@ -10,6 +10,7 @@ Each file at the root of the repository is one numbered TP (`TP1`, `TP2`, ...).
 
 - TP1 : Hands-on with KNN (a classification / labeling problem)
 - TP2 : KNN Iris, accuracy, F1...
+  - [documentation caret](http://topepo.github.io/caret/index.html)
 
 ## Tools
 
