@@ -1,4 +1,4 @@
-------------------------------------------------------------------------
+hiopj
 
 ---
 title: "TP 2 : toujours plus de KNN"
@@ -316,16 +316,76 @@ for (i in 1:nrow(airquality)){
 Des informations sur le package caret : <http://topepo.github.io/caret/index.html>
 
 ```{r}
-# cette variable enregriste par quel methode on va normaliser les donnees
-# ca ser un paramettre de la fonction train
+#  VARIABLE : Méthodes de normalisation (centrer puis réduire), à passer à l'argument preProcess de train
 pre_process <- c("center", "scale")
-M <- 20
+
+mfold <- 20 # Nombre de plis de la validation croisée
+
+# trainControl : fonction de caret qui crée un objet de réglages lisible par train.
+# Ici : validation croisée (method = "cv") à 20 plis (number = mfold)
+fitControl <- trainControl(method = "cv", number = mfold)
+
+# expand.grid : crée la grille des valeurs de l'hyperparamètre k (nombre de voisins) à tester.
+# La colonne doit s'appeler k, comme le paramètre de la méthode "knn"
+knnGrid <- expand.grid(k = c(1:20))
+
+# Transformer Month en facteur pour que train fasse de la classification
+# et non de la régression (sinon Month serait traitée comme un entier)
+airquality$Month <- as.factor(airquality$Month)
+
+knnFit <- train(Month~.,
+                data=airquality,
+                method="knn",
+                trControl = fitControl,
+                tuneGrid = knnGrid,
+                metric = "Accuracy",
+                preProcess = pre_process
+                )
 ```
 
 <br />
 
 On peut maintenant regarder quels sont les résultats (en terme d'Accuracy) pour les différentes valeurs de K testées par validation croisée \`M-fold. Pour cela, utilisez la fonction *plot* du package *caret* et retournez le K optimal. Les performances du modèle choisi vous semblent-telles correctes ?
 
+```{r}
+plot(knnFit)
+```
+
+> Le meilleur `k` d'après le graph serait egale à 12.
+
+```{r}
+knnFit$bestTune                  # K optimal
+max(knnFit$results$Accuracy)     # accuracy correspondante
+```
+
 <br /> Comme vu dans le cours, on pourrait également séparer notre jeu de données en un jeu d'apprentissage-validation sur lequel on entraînerait les différents modèles et on choisirait la valeur de K optimal à l'aide de la validation croisée et un jeu de test sur lequel on évaluerait les performances du modèle sélectionné final.
 
 Faite-le en divisant d'abord le jeu de données (vous pourrez utiliser la fonction `createDataPartition` du package `caret` et prendre $75$% des données dans le jeu d'apprentissage/validation)), puis entrainez et sélectionnez le modèle optimal avec le jeu d'apprentissage-validation. Enfin testez le modèle sélectionner.
+
+```{r}
+# Partition
+airquality$Month <- as.factor(airquality$Month)
+ind_train_airquality <- createDataPartition(airquality$Month,p = 0.75, list = FALSE)
+airquality_training <- airquality[ind_train_airquality,]
+airquality_testing <- airquality[-ind_train_airquality,]
+
+# Train avec CARET
+pre_process_2 <- c("center", "scale")
+mfold_2 <- 20
+fitControl_2 <- trainControl(method = "cv", number = mfold_2)
+knnGrid_2 <- expand.grid(k = c(1:20))
+
+knnFit_2 <- train(Month~.,
+                data=airquality_training,
+                method="knn",
+                trControl = fitControl_2,
+                tuneGrid = knnGrid_2,
+                metric = "Accuracy",
+                preProcess = pre_process_2
+)
+```
+
+```{r}
+airquality_prediction <- predict(knnFit_2, newdata = airquality_testing)
+confusionMatrix(airquality_prediction, airquality_testing$Month )
+```
