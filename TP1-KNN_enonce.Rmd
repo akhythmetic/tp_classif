@@ -130,5 +130,5 @@ plot(v, 100*taux_erreur_test, type = "p", pch=20, col="blue",
 
 ```{r}
 k_min <- which.min(taux_erreur_test)
-k_min
+k_min # k min
 ```
