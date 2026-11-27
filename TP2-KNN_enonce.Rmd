@@ -389,3 +389,200 @@ knnFit_2 <- train(Month~.,
 airquality_prediction <- predict(knnFit_2, newdata = airquality_testing)
 confusionMatrix(airquality_prediction, airquality_testing$Month )
 ```
+
+## C- **Complément – Importance de la standardisation des données pour l’algorithme des KNN**
+
+```{r}
+library(class)
+library(ggplot2)
+library(dplyr)
+library(patchwork)
+```
+
+```{r}
+set.seed(123)
+```
+
+### 1. Génération des données
+
+Posez `n <- 200` (n doit être pair). Simulez deux classes de `n` observations chacune, avec deux variables `x1` et `x2` :
+
+- Classe A : `x1` suit une loi normale de moyenne 2 et d'écart-type 2. `x2` est un mélange de deux moitiés : la première normale (moyenne 200, écart-type 70), la seconde normale (moyenne 800, écart-type 50).
+
+- Classe B : `x1` suit une loi normale de moyenne 8 et d'écart-type 2. `x2` est un mélange de deux moitiés : la première normale (moyenne 200, écart-type 50), la seconde normale (moyenne 800, écart-type 70).
+
+Ajoutez une colonne `class` (facteur, valeurs `"A"` et `"B"`), puis regroupez les deux classes dans un seul data frame `data` (fonction `rbind`).
+
+```{r}
+n <- 200
+classe_A <- data.frame(
+  x1 = rnorm(n, mean = 2, sd = 2),
+  x2 = c(rnorm(n/2, mean = 200, sd = 70), rnorm(n/2, mean = 800, sd = 50)),
+  # étiquette "A" sous forme de facteur, répétée sur toutes les lignes
+  class = factor("A")
+)
+classe_B <- data.frame(
+  x1 = rnorm(n, mean = 8, sd = 2),
+  x2 = c(rnorm(n/2, mean = 200, sd = 50), rnorm(n/2, mean = 800, sd = 70)),
+  # étiquette "B" sous forme de facteur, répétée sur toutes les lignes
+  class = factor("B")
+)
+
+# colle les lignes de classe_B sous celles de classe_A
+data <- rbind(classe_A, classe_B)
+```
+
+```{r}
+# VERIFICATION
+dim(data)            # attendu : 400 lignes, 3 colonnes
+table(data$class)    # attendu : 200 A et 200 B
+str(data)            # class doit être un Factor avec 2 niveaux
+```
+
+### 2. Standardisation
+
+Créez `data_scaled`, copie de `data` dans laquelle `x1` et `x2` sont centrées et réduites (fonction `scale`).
+
+```{r}
+data_scaled <- data
+data_scaled[, c("x1", "x2")] <- scale(data[, c("x1", "x2")])
+```
+
+```{r}
+# VERIFICATION
+colMeans(data_scaled[, c("x1", "x2")])       # proche de 0
+apply(data_scaled[, c("x1", "x2")], 2, sd)   # 1 pour chaque colonne
+str(data_scaled)                              # class toujours Factor
+```
+
+### 3. Grilles de points à classer
+
+Pour voir la **frontière de décision** d'un k-NN, il faut savoir quelle classe le modèle donnerait à *n'importe quel point* du plan (`x1`, `x2`), pas seulement à tes 400 observations. On ne peut pas tester tous les points du plan (il y en a une infinité), alors on en teste un **quadrillage régulier** : 100 valeurs de `x1` × 100 valeurs de `x2`, soit 10 000 points. Chaque point sera classé A ou B par `knn`, puis colorié : c'est ce qui dessine les zones de décision.
+
+- Construisez une grille `grid` de 100 × 100 points couvrant le domaine des données : `x1` de min − 1 à max + 1, `x2` de min − 50 à max + 50 (fonctions `seq` et `expand.grid`).
+
+- Construisez `grid_scaled`, la même grille exprimée dans l'espace standardisé.
+
+```{r}
+x1_range <- seq( # fabrique une suite de valeurs régulièrement espacées.
+  min(data$x1) - 1,
+  max(data$x1) + 1,
+  length.out = 100
+  )
+x2_range <- seq( # fabrique une suite de valeurs régulièrement espacées.
+  min(data$x2) - 50,
+  max(data$x2) + 50,
+  length.out = 100
+)
+
+# expand.grid : croise des vecteurs pour obtenir toutes les combinaisons (ici 100 x 100 = 10 000 points)
+# Dans notre contexte, elle sert à construire le quadrillage de points à classer, pour tracer la frontière de décision
+grid <- expand.grid(x1 = x1_range, x2 = x2_range)
+```
+
+```{r}
+# VERIFICATION
+dim(grid)        # attendu : 10000 lignes, 2 colonnes
+range(grid$x2)   # doit englober range(data$x2)
+```
+
+```{r}
+# Grille standardisée
+grid_scaled <- grid
+grid_scaled[,c("x1","x2")] <- scale(grid[,c("x1","x2")])
+```
+
+```{r}
+# VERIFICATION
+dim(grid_scaled)               # 10000 lignes, 2 colonnes
+colMeans(grid_scaled)          # proche de 0 pour x1 et x2
+```
+
+### 4. Prédictions k-NN
+
+Avec la fonction `knn` du package `class` et `k = 5`, classez chaque point de la grille :
+
+- une première fois à partir des données **non standardisées** ;
+
+- une seconde fois à partir des données **standardisées**.
+
+Stockez les deux prédictions dans les grilles (`pred_raw` et `pred_scaled`).
+
+```{r}
+# KNN SUR DATA BRUT
+k <- 5
+
+knn_brut <- knn(
+  train = data[, c("x1", "x2")],   # uniquement les variables numériques
+  test = grid[, c("x1", "x2")],    # les 10 000 points à classer
+  cl    = data$class,              # la classe de chaque ligne de train
+  k = k
+)
+
+grid$pred_raw <- knn_brut
+grid_scaled$pred_raw <- knn_brut
+```
+
+```{r}
+# VERIFICATION
+
+length(knn_brut)         # attendu : 10000
+table(knn_brut)          # nombre de points classés A et B
+dim(grid)                # attendu : 10000 lignes, 3 colonnes
+```
+
+```{r}
+# KNN SUR DATA STANDARDISEE
+k <- 5
+
+knn_scaled <- knn(
+  train = data_scaled[, c("x1", "x2")],   # uniquement les variables numériques
+  test = grid_scaled[, c("x1", "x2")],    # les 10 000 points à classer
+  cl    = data_scaled$class,              # la classe de chaque ligne de train
+  k = k
+)
+
+grid$pred_scaled <- knn_scaled
+grid_scaled$pred_scaled <- knn_scaled
+```
+
+```{r}
+# VERIFICATION
+
+length(knn_scaled)                # attendu : 10000
+table(knn_scaled)                 # nombre de points classés A et B
+dim(grid)                         # attendu : 10000 lignes, 4 colonnes
+dim(grid_scaled)                  # attendu : 10000 lignes, 4 colonnes
+table(knn_brut, knn_scaled)       # compare les deux prédictions point par point
+```
+
+### 5. Visualisations
+
+Avec `ggplot2` (`geom_tile` pour les régions de décision, `geom_point` pour les observations), produisez quatre graphiques :
+
+- (a) sans standardisation, dans l'échelle originale ;
+
+- (b) sans standardisation, dans l'échelle standardisée ;
+
+- (c) avec standardisation, dans l'échelle originale ;
+
+- (d) avec standardisation, dans l'échelle standardisée.
+
+```{r}
+# (a) sans standardisation, dans l'échelle originale
+
+```
+
+### 6. Affichage
+
+Avec `patchwork`, affichez côte à côte (a) et (c), puis (b) et (d).
+
+### 7. Questions d'interprétation
+
+1.  Quelle variable sépare réellement les classes A et B ? Que dire de `x2` ?
+
+2.  Sur les graphiques sans standardisation, à quoi ressemble la frontière de décision ? Quelle variable domine le calcul des distances, et pourquoi ?
+
+3.  Que change la standardisation sur la frontière ?
+
+4.  Pourquoi cette étape est-elle importante pour un algorithme basé sur des distances ?
