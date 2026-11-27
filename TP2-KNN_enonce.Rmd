@@ -568,6 +568,13 @@ Avec `ggplot2` (`geom_tile` pour les régions de décision, `geom_point` pour le
 
 - (d) avec standardisation, dans l'échelle standardisée.
 
+> | Graphique | Grille        | `fill`        | Points            |
+> |-----------|---------------|---------------|-------------------|
+> | (a)       | `grid`        | `pred_raw`    | `data`            |
+> | (b)       | `grid_scaled` | `pred_raw`    | **`data_scaled`** |
+> | (c)       | `grid`        | `pred_scaled` | **`data`**        |
+> | (d)       | `grid_scaled` | `pred_scaled` | `data_scaled`     |
+
 ```{r}
 # (a) sans standardisation, dans l'échelle originale
 
