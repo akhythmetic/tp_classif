@@ -560,13 +560,10 @@ table(knn_brut, knn_scaled)       # compare les deux prédictions point par poin
 
 Avec `ggplot2` (`geom_tile` pour les régions de décision, `geom_point` pour les observations), produisez quatre graphiques :
 
-- (a) sans standardisation, dans l'échelle originale ;
-
-- (b) sans standardisation, dans l'échelle standardisée ;
-
-- (c) avec standardisation, dans l'échelle originale ;
-
-- (d) avec standardisation, dans l'échelle standardisée.
+(a) sans standardisation, dans l'échelle originale ;
+(b) sans standardisation, dans l'échelle standardisée ;
+(c) avec standardisation, dans l'échelle originale ;
+(d) avec standardisation, dans l'échelle standardisée.
 
 > | Graphique | Grille        | `fill`        | Points            |
 > |-----------|---------------|---------------|-------------------|
@@ -577,19 +574,49 @@ Avec `ggplot2` (`geom_tile` pour les régions de décision, `geom_point` pour le
 
 ```{r}
 # (a) sans standardisation, dans l'échelle originale
+fig_a <- ggplot() +
+  # geom_tile : colorie chaque point du quadrillage selon la classe prédite (zones de décision)
+  # alpha : transparence, pour voir les points au-dessus des tuiles
+  geom_tile(data = grid, aes(x = x1, y = x2, fill = pred_raw), alpha = 0.3) +
+  # geom_point : nuage des 400 observations, colorées par leur vraie classe
+  geom_point( data = data, aes(x = x1, y = x2, color  = class), size = 2) +
+  labs(title="KNN sans standardisation (échelle originale)") +
+  theme_minimal()
 
+# (b) Sans standardisation, dans l'espace standardisé
+fig_b <- ggplot() +
+  geom_tile(data = grid_scaled, aes(x = x1, y = x2, fill = pred_raw), alpha = 0.3) +
+  geom_point(data = data_scaled, aes(x = x1, y = x2, color = class), size = 2) +
+  labs(title="KNN sans standardisation (échelle standardisée)") +
+  theme_minimal()
+
+# (c) Avec standardisation, dans l'espace original
+fig_c <- ggplot() +
+  geom_tile(data = grid, aes(x = x1, y = x2, fill = pred_scaled), alpha = 0.3) +
+  geom_point(data = data, aes(x = x1, y = x2, color = class), size = 2) +
+  labs(title="KNN avec standardisation (échelle originale)") +
+  theme_minimal()
+
+# (d) Avec standardisation, dans l'espace standardisé
+fig_d <- ggplot() +
+  geom_tile(data = grid_scaled, aes(x = x1, y = x2, fill = pred_scaled), alpha = 0.3) +
+  geom_point(data = data_scaled, aes(x = x1, y = x2, color = class), size = 2) +
+  labs(title="KNN avec standardisation (échelle standardisée)") +
+  theme_minimal()
 ```
 
 ### 6. Affichage
 
 Avec `patchwork`, affichez côte à côte (a) et (c), puis (b) et (d).
 
-### 7. Questions d'interprétation
+```{r}
+(fig_a|fig_c)
+```
 
-1.  Quelle variable sépare réellement les classes A et B ? Que dire de `x2` ?
+```{r}
+(fig_b|fig_d)
+```
 
-2.  Sur les graphiques sans standardisation, à quoi ressemble la frontière de décision ? Quelle variable domine le calcul des distances, et pourquoi ?
+### 7. Interprétation
 
-3.  Que change la standardisation sur la frontière ?
-
-4.  Pourquoi cette étape est-elle importante pour un algorithme basé sur des distances ?
+> Le k-NN cherche les voisins en calculant des distances, donc la variable qui a l'échelle la plus grande domine le calcul, même si elle est inutile. Les unités de mesure (mètres, euros, etc.) décident alors à la place des données. Standardiser met toutes les variables à la même échelle, pour que chacune contribue à la distance de façon comparable. Sans cette étape, le résultat dépend de choix arbitraires d'unités.
