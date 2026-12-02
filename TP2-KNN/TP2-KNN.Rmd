@@ -1,8 +1,9 @@
-hiopj
-
 ---
 title: "TP 2 : toujours plus de KNN"
-output: html_document
+output:
+  github_document:
+    toc: true            # table des matières
+    html_preview: false
 date: "2025-2026"
 ---
 

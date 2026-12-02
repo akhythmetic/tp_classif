@@ -6,11 +6,19 @@ I am working through them during my gap year to strengthen my skills and prepare
 
 ## Structure
 
-Each file at the root of the repository is one numbered TP (`TP1`, `TP2`, ...).
-
-- TP1 : Hands-on with KNN (a classification / labeling problem)
-- TP2 : KNN Iris, accuracy, F1...
-  - [documentation caret](http://topepo.github.io/caret/index.html)
+```         
+.
+├── TP1-KNN
+│   ├── TP1-KNN.Rmd
+│   └── TP1-KNN.md
+├── TP2-KNN
+│   ├── TP2-KNN.Rmd
+│   └── TP2-KNN.md
+└── TP3-RegLog
+    ├── TP3-RegLog.Rmd
+    └── data
+        └── fichier.csv
+```
 
 ## Tools
 

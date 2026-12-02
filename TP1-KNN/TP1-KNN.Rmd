@@ -1,6 +1,9 @@
 ---
 title: "TP 1 - La main à la pâte avec les KNN"
-output: html_document
+output:
+  github_document:
+    toc: true            # table des matières
+    html_preview: false  # ne génère pas le .html de prévisualisation
 date: "2025-2026"
 ---
 
@@ -68,7 +71,7 @@ ggplot(dataset, aes(glucose , pressure,color = diabetes))+ # ici il y a seulemen
 
 Regarder ce que retourne `knn_pred`. Proposer une métrique pour évaluer si l'algorithme a bien fonctionné.
 
-```{r,eval=FALSE}
+```{r}
 set.seed(10)  # pour que le tirage de la commande suivante soit reproductible
 
 # Partition
@@ -83,7 +86,7 @@ y <- data$diabetes
 
 knn.pred <- knn(x,x, cl = y, k = 5)
 ?knn
-knn.pred
+head(knn.pred)
 ```
 
 ```{r}
