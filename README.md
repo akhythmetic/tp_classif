@@ -17,7 +17,7 @@ I am working through them during my gap year to strengthen my skills and prepare
 └── TP3-RegLog
     ├── TP3-RegLog.Rmd
     └── data
-        └── fichier.csv
+        └── prostate.csv
 ```
 
 ## Tools

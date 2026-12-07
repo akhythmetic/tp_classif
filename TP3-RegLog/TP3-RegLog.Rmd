@@ -1,6 +1,9 @@
 ---
 title: "TP 3 : la régression logistique"
-output: html_document
+output:
+  github_document:
+    toc: true
+    html_preview: false
 date: "2025-2026"
 ---
 
@@ -8,8 +11,8 @@ date: "2025-2026"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-  
-*** 
+------------------------------------------------------------------------
+
 ```{r dplyr,message=F}
 #install.packages("dplyr")
 library(dplyr)
@@ -17,25 +20,19 @@ library(dplyr)
 
 # Exercice 1 - Données sur la prostate
 
-Les données concernent 53 patients atteints du cancer de la prostate. Pour ces patients, on veut prédire l’atteinte du système lymphatique (`lymph`, codée 1 si le système lymphatique est atteint, 0 sinon). Cette
-atteinte conditionne le traitement du cancer et sa mesure directe nécessite une intervention chirurgicale. On essaie donc de voir s’il est possible de la prédire à partir de données facilement mesurables. Ces données sont extraites de Collet (1991), voir aussi  [wikistat](https://www.math.univ-toulouse.fr/~besse/Wikistat/pdf/tp_reg_logit.pdf). Les variables explicatives considérées sont les suivantes :
+Les données concernent 53 patients atteints du cancer de la prostate. Pour ces patients, on veut prédire l’atteinte du système lymphatique (`lymph`, codée 1 si le système lymphatique est atteint, 0 sinon). Cette atteinte conditionne le traitement du cancer et sa mesure directe nécessite une intervention chirurgicale. On essaie donc de voir s’il est possible de la prédire à partir de données facilement mesurables. Ces données sont extraites de Collet (1991), voir aussi [wikistat](https://www.math.univ-toulouse.fr/~besse/Wikistat/pdf/tp_reg_logit.pdf). Les variables explicatives considérées sont les suivantes :
 
+- `age` : âge du patient,
+- `acid` : niveau de “serum acid phosphatase”,
+- `radio` : résultat d’une analyse radiographique (0 : négatif, 1 : positif),
+- `taille`: taille de la tumeur (0 : petite, 1 : grande),
+- `gravite` résultat de la biopsie (0 : moins sérieux, 1 : sérieux).
 
-* `age` : âge du patient,
-* `acid` : niveau de “serum acid phosphatase”,
-* `radio` : résultat d’une analyse radiographique (0 : négatif, 1 : positif),
-* `taille`: taille de la tumeur (0 : petite, 1 : grande),
-* `gravite` résultat de la biopsie (0 : moins sérieux, 1 : sérieux).
-
-**1)** Charger et explorer les données “prostate” (fichier .csv disponible sous Moodle). 
+**1)** Charger et explorer les données “prostate” (fichier .csv disponible sous Moodle).
 
 ```{r prostate}
-prostate=read.table("/Users/mdemang1/Documents/enseignements/PaulValery/PosteMCFMontpellier/Enseignements/2022-2023/masterMIASHS/ClassificationSuperviseeEtNonSupervisee/2023-2024/TP/prostate.csv",sep=";", dec=".",header=T)
-dim(prostate)
-head(prostate)
-glimpse(prostate)
-```
 
+```
 
 Nous indiquons à `R` quelles sont les variables explicatives
 
@@ -47,88 +44,35 @@ prostate = mutate(prostate, lymph = as.factor(lymph))
 glimpse(prostate)
 ```
 
-
 ## Graphiques pour variables explicatives quantitatives
 
 **2)** Visualiser le lien entre la **variable cible** `lymph` et les **variables quantitatives** avec des boxplots et, pour chaque graphique, commenter : les deux variables semblent-t-elles liées ou non ?
 
-`lymph` et `age`
-```{r}
-#lymph et age
-library(ggplot2)
-ggplot(prostate, aes(lymph,age)) +
-geom_boxplot(aes(fill = lymph))
-```
-
-Le lien entre l’âge et la variable `lymph` semble faible (différence très faible entre les distributions conditionnelles de la variable `age` par rapport aux modalités de la variable `lymph` )
-
-
-`lymph` et `acid`
-```{r}
-ggplot(prostate, aes(lymph,acid)) +
-geom_boxplot(aes(fill = lymph))
-```
-
-Il semble y avoir un fort lien entre les variables `acid` et `lymph`.
-
-
 **3)** Visualisons la distribution de la variable `acid`
 
 ```{r,message=F}
-ggplot(prostate, aes(acid)) + geom_histogram()
+
 ```
 
-La loi est très dissymétrique, on préférera la transformer (passage au log) 
-
+La loi est très dissymétrique, on préférera la transformer (passage au log)
 
 ```{r,message=F}
 ggplot(prostate, aes(log(acid))) + geom_histogram()
 ```
 
-
-On vérifie le lien entre la variable cible et la variable `acid` après sa transformation log.
+Vérifier le lien entre la variable cible et la variable `acid` après sa transformation log et commenter.
 
 ```{r,message=F}
-ggplot(prostate, aes(lymph,log(acid))) +
-geom_boxplot(aes(fill = lymph))
-```
 
-Le lien entre `log(acid)` et `lymph` est toujours fort.
+```
 
 ## Variables explicatives qualitatives
 
-Pour chaque variable qualitative, 
+Pour chaque variable qualitative,
 
 **3)** Donner le tableau de contingence entre la variable cible et la variable qualitative (revient à regarder la distribution empirique conjointe) à l'aide de la fonction `table`. Puis étudier ce lien à l'aide d'un test du $\chi^2$ d'indépendance (fonction `chisq.test`)
 
-`lymph`et `radio`
-
-```{r distribution jointe lymph x radio}
-table(prostate$lymph,prostate$radio)
-```
-
-```{r chi deux (lymph, radio)}
-chisq.test(prostate$lymph,prostate$radio)
-```
-
-
-`lymph`et `taille`
-
-```{r, var qualitative taille}
-table(prostate$lymph,prostate$taille)
-chisq.test(prostate$lymph,prostate$taille)
-```
-
-`lymph`et `gravite`
-
-```{r, var qualitative gravite}
-table(prostate$lymph,prostate$gravite)
-chisq.test(prostate$lymph,prostate$gravite)
-```
-
-**4) ** Que concluez-vous ?
-
-Les variables `taille` et `radio` semblent très liées à `lymph`. Ce n’est pas le cas pour la variable `gravite`.
+**4)** Que concluez-vous ?
 
 ## Modèle logistique
 
@@ -136,62 +80,29 @@ Les variables `taille` et `radio` semblent très liées à `lymph`. Ce n’est p
 
 **5)** Apprendre un modèle avec la fonction glm() en utilisant l'ensemble des variables disponibles (2 quantitatives et 3 qualitatives).
 
-```{r}
-fit_logistic = glm(lymph ~ age + log(acid) + radio + gravite + taille, family = "binomial" ,data = prostate)
-```
-
-
 **6)** Analyser le résulat avec la fonction summary().
 
-```{r}
-summary(fit_logistic)
-```
+N.B. : La fonction summary() donne notamment les p-values des tests de Wald univariés sur les coefficients (H0 : $beta_j$ = 0).
 
+**7)** Quel commentaire pouvez-vous faire ?
 
-N.B. : La fonction summary() donne notamment les p-values des tests de Wald univariés sur les coefficients (H0 : $beta_j$ = 0). 
-
-**7) ** Quel commentaire pouvez-vous faire ?
-On retrouve sur les p-values des tests de Wald univariés les liens ou les absences de lien observés précédemment.
-
-**8) ** Avez-vous des propositions pour améliorer ce modèle  ?
-On pourrait proposer un modèle en prenant en compte des effets d'interactions entre les variables explicatives.
+**8)** Avez-vous des propositions pour améliorer ce modèle ?
 
 ## Prédictions, matrice de confusion
 
 **Prédictions**
 
-**9) **  Utiliser la fonction predict pour renvoyer, pour tous les individus, la valeur de probabilité prédite avec le modèle 'fit_logistic' appris ci-dessus.
+**9)** Utiliser la fonction predict pour renvoyer, pour tous les individus, la valeur de probabilité prédite avec le modèle 'fit_logistic' appris ci-dessus.
 
-```{r}
-?predict.glm
-```
-
-
-**10) ** Renvoyer ensuite les étiquettes prédites par le classifieur (vous choisirez le seuil $\alpha$)
-
-```{r}
-
-```
+**10)** Renvoyer ensuite les étiquettes prédites par le classifieur (vous choisirez le seuil $\alpha$)
 
 **Matrice de confusion**
 
-**11) ** Donner la matrice de confusion à l'aide la la fonction `table`
+**11)** Donner la matrice de confusion
 
-```{r}
+**12)** Quel est le taux de faux positifs ? faux négatifs ? Il y a 3/33 faux positifs et 6/20 faux négatifs.
 
-```
-
-**12) ** Quel est le taux de faux positifs ? faux négatifs ? 
-
-
-
-**13) ** Faire varier le seuil $\alpha$ utilisé pour la prédiction. Expliquer le comportement de la matrice de confusion en fontion de ce seuil. 
-
-```{r}
-
-
-```
-
+**13)** Faire varier le seuil $\alpha$ utilisé pour la prédiction. Expliquer le comportement de la matrice de confusion en fontion de ce seuil.
 
 ## Courbe ROC et AUC
 
@@ -200,77 +111,6 @@ On pourrait proposer un modèle en prenant en compte des effets d'interactions e
 library(ROCR)
 ```
 
-**14)** Tracer la courbe ROC et calculer l'AUC. Vous pourrez vous aider de l'exemple donné sur [ce site](http://www.duclert.org/r-apprentissage/courbes-ROC-R.php). 
-
-
-```{r}
-#install.packages("ROCR")
-library(ROCR)
-
-
-
-```
+**14)** Tracer la courbe ROC et calculer l'AUC. Vous pourrez vous aider de l'exemple donné sur [ce site](http://www.duclert.org/r-apprentissage/courbes-ROC-R.php).
 
 **Remarque** : ici, l'AUC a été calculé sur le jeu de donnée d'apprentissage. On pourrait calculer l'AUC sur un jeu de données de validation pour tous les modèles possibles (pas trop long car il n'y a pas trop de variables). Voici un code généré par ChatGPT pour faire cela (voir TP3-RegLog_solution.Rmd).
-
-
-Le meilleur modèle est :	log(acid) + taille	et le deuxième est log(acid) + radio + taille (correspond aux variables trouvées comme significatives avec le test de Wald dans la partie précédente)
-
-```{r}
-library(dplyr)
-library(ROCR)
-
-set.seed(0) # pour la reproductibilité
-
-# Séparation apprentissage (70%) / validation (30%)
-n <- nrow(prostate)
-train_idx <- sample(1:n, size = round(0.7*n))
-train_data <- prostate[train_idx, ]
-test_data  <- prostate[-train_idx, ]
-
-# Variables candidates
-vars <- c("age", "log(acid)", "radio", "gravite", "taille")
-
-# Générer toutes les combinaisons possibles
-all_combinations <- unlist(
-  lapply(1:length(vars),
-         function(k) combn(vars, k, simplify=FALSE)),
-  recursive=FALSE
-)
-
-# Fonction pour calculer l’AUC sur test
-compute_auc <- function(var_list, train_data, test_data){
-  # Formule du modèle
-  formula <- as.formula(paste("lymph ~", paste(var_list, collapse=" + ")))
-  
-  # Ajustement sur train
-  fit <- glm(formula, family="binomial", data=train_data)
-  
-  # Prédictions sur test
-  predictions <- predict(fit, newdata=test_data, type="response")
-  
-  # Transformation de la cible en 0/1 si besoin
-  target <- as.numeric(as.character(test_data$lymph))
-  
-  # Objet ROCR
-  pred <- prediction(predictions, target)
-  auc  <- performance(pred, "auc")@y.values[[1]]
-  
-  return(auc)
-}
-
-# Appliquer à toutes les combinaisons
-results <- data.frame(
-  variables = sapply(all_combinations, paste, collapse=" + "),
-  AUC = sapply(all_combinations, compute_auc,
-               train_data=train_data, test_data=test_data)
-)
-
-# Trier par AUC décroissant
-results <- results %>% arrange(desc(AUC))
-
-# Afficher les 5 meilleurs modèles
-head(results, 5)
-
-
-```
