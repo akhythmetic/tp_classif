@@ -16,6 +16,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ```{r dplyr,message=F}
 #install.packages("dplyr")
 library(dplyr)
+library(ggplot2)
 ```
 
 # Exercice 1 - Données sur la prostate
@@ -31,7 +32,11 @@ Les données concernent 53 patients atteints du cancer de la prostate. Pour ces 
 **1)** Charger et explorer les données “prostate” (fichier .csv disponible sous Moodle).
 
 ```{r prostate}
-
+prostate <- read.csv(file = "data/prostate.csv",
+                     sep = ";",
+                     dec = ".",
+                     header = TRUE)
+glimpse(prostate)
 ```
 
 Nous indiquons à `R` quelles sont les variables explicatives
@@ -48,10 +53,27 @@ glimpse(prostate)
 
 **2)** Visualiser le lien entre la **variable cible** `lymph` et les **variables quantitatives** avec des boxplots et, pour chaque graphique, commenter : les deux variables semblent-t-elles liées ou non ?
 
+```{r}
+#lymph et age
+ggplot(prostate, aes(lymph,age))+
+  geom_boxplot(aes(fill = lymph))
+```
+
+> Le boxplot montre des distributions de l'âge très proches entre les deux modalités de `lymph` (médianes voisines, boîtes qui se chevauchent presque entièrement). Il n'y a pas de lien visible entre `age` et `lymph`.
+
+```{r}
+#lymph et acid
+ggplot(prostate, aes(lymph,acid))+
+  geom_boxplot(aes(fill = lymph))
+```
+
+> Il semble qu'il y ait un plus grand niveau d'`acid` lorsque le systême **lymphatique** est atteint (`lymph = 1)`.
+
 **3)** Visualisons la distribution de la variable `acid`
 
 ```{r,message=F}
-
+ggplot(prostate, aes(acid)) +
+  geom_histogram()
 ```
 
 La loi est très dissymétrique, on préférera la transformer (passage au log)
@@ -63,8 +85,12 @@ ggplot(prostate, aes(log(acid))) + geom_histogram()
 Vérifier le lien entre la variable cible et la variable `acid` après sa transformation log et commenter.
 
 ```{r,message=F}
-
+#lymph et log(acid)
+ggplot(prostate, aes(lymph,log(acid)))+
+  geom_boxplot(aes(fill = lymph))
 ```
+
+> Le lien entre `lymph` et `acid` est encore plus fort.
 
 ## Variables explicatives qualitatives
 
@@ -72,13 +98,52 @@ Pour chaque variable qualitative,
 
 **3)** Donner le tableau de contingence entre la variable cible et la variable qualitative (revient à regarder la distribution empirique conjointe) à l'aide de la fonction `table`. Puis étudier ce lien à l'aide d'un test du $\chi^2$ d'indépendance (fonction `chisq.test`)
 
+```{r}
+# lymph et radio
+table(prostate$lymph,prostate$radio)
+```
+
+```{r}
+# chi^2
+# H0 : les deux variables sont indépendantes.
+# p-value < 0,05 : on rejette H0, il y a un lien significatif.
+# p-value ≥ 0,05 : on ne rejette pas H0, pas de lien mis en évidence.
+chisq.test(prostate$lymph,prostate$radio)
+```
+
+```{r}
+# lymph et taille
+table(prostate$lymph,prostate$taille)
+```
+
+```{r}
+# chi^2
+chisq.test(prostate$lymph,prostate$taille)
+```
+
+```{r}
+# lymph et gravite
+table(prostate$lymph,prostate$gravite)
+```
+
+```{r}
+# chi^2
+chisq.test(prostate$lymph,prostate$gravite)
+```
+
 **4)** Que concluez-vous ?
+
+> Les p-values associées à `acid` et à `taille` sont inférieures à α = 0,05, on rejette donc H0.
 
 ## Modèle logistique
 
 **Apprendre un modèle logistique**
 
-**5)** Apprendre un modèle avec la fonction glm() en utilisant l'ensemble des variables disponibles (2 quantitatives et 3 qualitatives).
+**5)** Apprendre un modèle avec la fonction `glm()` en utilisant l'ensemble des variables disponibles (2 quantitatives et 3 qualitatives).
+
+```{r}
+
+```
 
 **6)** Analyser le résulat avec la fonction summary().
 
