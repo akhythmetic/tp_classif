@@ -142,16 +142,30 @@ chisq.test(prostate$lymph,prostate$gravite)
 **5)** Apprendre un modèle avec la fonction `glm()` en utilisant l'ensemble des variables disponibles (2 quantitatives et 3 qualitatives).
 
 ```{r}
-
+# ---- Ajustement du modèle ----
+fit_logistic <- glm(
+  lymph ~ age + log(acid) + radio + gravite + taille,
+  family = "binomial",
+  data = prostate
+)
 ```
 
 **6)** Analyser le résulat avec la fonction summary().
 
-N.B. : La fonction summary() donne notamment les p-values des tests de Wald univariés sur les coefficients (H0 : $beta_j$ = 0).
+N.B. : La fonction summary() donne notamment les p-values des tests de Wald univariés sur les coefficients (H0 : $\beta_j$ = 0).
+
+```{r}
+# ---- Résumé et odds ratios ----
+summary(fit_logistic)
+```
 
 **7)** Quel commentaire pouvez-vous faire ?
 
+> D'après le test de Wald, au seuil de 5 %, les variables `log(acid)` (p = 0,031), `radio` (p = 0,014) et `taille` (p = 0,047) ont un effet **significatif** sur la présence d'une atteinte ganglionnaire. Les variables `age` (p = 0,289) et `gravite` (p = 0,287) ne sont **pas significatives**.
+
 **8)** Avez-vous des propositions pour améliorer ce modèle ?
+
+> tester les interactions entre les varibles ?
 
 ## Prédictions, matrice de confusion
 
@@ -159,15 +173,44 @@ N.B. : La fonction summary() donne notamment les p-values des tests de Wald univ
 
 **9)** Utiliser la fonction predict pour renvoyer, pour tous les individus, la valeur de probabilité prédite avec le modèle 'fit_logistic' appris ci-dessus.
 
+```{r}
+# ---- Prédictions : proba ----
+# probabilités estimées P(lymph = 1), via la sigmoïde
+p_hat <- predict(fit_logistic, type = "response")
+```
+
 **10)** Renvoyer ensuite les étiquettes prédites par le classifieur (vous choisirez le seuil $\alpha$)
+
+```{r}
+# ---- Prédictions : class ----
+alpha <- 0.5
+y_hat <- ifelse(p_hat > alpha, 1, 0) # classes prédites
+```
 
 **Matrice de confusion**
 
 **11)** Donner la matrice de confusion
 
-**12)** Quel est le taux de faux positifs ? faux négatifs ? Il y a 3/33 faux positifs et 6/20 faux négatifs.
+```{r}
+# Matrice de confusion
+#          réel
+# prédit     0    1
+#      0    VN   FN
+#      1    FP   VP
+table(prédit = y_hat, réel = prostate$lymph)
+```
+
+**12)** Quel est le taux de faux positifs ? faux négatifs ?
+
+> `FP = 3`
+>
+> `FN = 6`
 
 **13)** Faire varier le seuil $\alpha$ utilisé pour la prédiction. Expliquer le comportement de la matrice de confusion en fontion de ce seuil.
+
+```{r}
+
+```
 
 ## Courbe ROC et AUC
 
