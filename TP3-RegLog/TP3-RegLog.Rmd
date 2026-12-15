@@ -145,7 +145,7 @@ chisq.test(prostate$lymph,prostate$gravite)
 # ---- Ajustement du modèle ----
 fit_logistic <- glm(
   lymph ~ age + log(acid) + radio + gravite + taille,
-  family = "binomial",
+  family = "binomial", # lymph binaire -> loi binomiale (lien logit)
   data = prostate
 )
 ```
@@ -176,6 +176,8 @@ summary(fit_logistic)
 ```{r}
 # ---- Prédictions : proba ----
 # probabilités estimées P(lymph = 1), via la sigmoïde
+# type sert à spécifier sous quelle unité doit etre la sortie de predict
+# "response" correspond à une proba [0;1]
 p_hat <- predict(fit_logistic, type = "response")
 ```
 
@@ -209,8 +211,24 @@ table(prédit = y_hat, réel = prostate$lymph)
 **13)** Faire varier le seuil $\alpha$ utilisé pour la prédiction. Expliquer le comportement de la matrice de confusion en fontion de ce seuil.
 
 ```{r}
-
+alpha_list <- seq(0,1,0.1)
+# matrice des classes prédites (0/1) : une ligne par patient, une colonne par seuil
+y_hat_mat <- sapply(
+  alpha_list,
+  function(alpha) ifelse(p_hat > alpha, 1, 0)
+)
+colnames(y_hat_mat) <- paste0("seuil_", alpha_list)
+# Matrice de confusion par seuil
+lapply(
+  # setNames : donne à chaque seuil son propre nom, pour que lapply() nomme les tables de la liste
+  setNames(colnames(y_hat_mat), colnames(y_hat_mat)),
+  function(nom) {
+    table(prédit = y_hat_mat[, nom], réel = prostate$lymph)
+  }
+)
 ```
+
+> Plus le seuil est bas plus il y a de prédiction positif. Et plus le seuil est haut plus il y a de prédiction négatif.
 
 ## Courbe ROC et AUC
 
@@ -221,4 +239,18 @@ library(ROCR)
 
 **14)** Tracer la courbe ROC et calculer l'AUC. Vous pourrez vous aider de l'exemple donné sur [ce site](http://www.duclert.org/r-apprentissage/courbes-ROC-R.php).
 
-**Remarque** : ici, l'AUC a été calculé sur le jeu de donnée d'apprentissage. On pourrait calculer l'AUC sur un jeu de données de validation pour tous les modèles possibles (pas trop long car il n'y a pas trop de variables). Voici un code généré par ChatGPT pour faire cela (voir TP3-RegLog_solution.Rmd).
+```{r}
+# ---- ROC ----
+pred <- prediction(p_hat, prostate$lymph)
+perf <- performance(pred, "tpr", "fpr")
+plot(perf, col = "blue", lwd = 2,
+     main = "Courbe ROC - Modèle logistique")
+abline(a = 0, b = 1, col = "red", lty = 2)
+
+```
+
+```{r}
+# ---- AUC ----
+auc <- performance(pred, "auc")
+auc@y.values[[1]]
+```
