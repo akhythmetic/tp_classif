@@ -16,6 +16,7 @@ I am working through them during my gap year to strengthen my skills and prepare
 │   └── TP2-KNN.md
 └── TP3-RegLog
     ├── TP3-RegLog.Rmd
+    ├── TP3-RegLog.md
     └── data
         └── prostate.csv
 ```
