@@ -32,7 +32,7 @@ Les données concernent 53 patients atteints du cancer de la prostate. Pour ces 
 **1)** Charger et explorer les données “prostate” (fichier .csv disponible sous Moodle).
 
 ```{r prostate}
-prostate <- read.csv(file = "data/prostate.csv",
+prostate <- read.csv(file = "../data/prostate.csv",
                      sep = ";",
                      dec = ".",
                      header = TRUE)
