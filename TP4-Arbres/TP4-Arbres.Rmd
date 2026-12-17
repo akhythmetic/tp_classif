@@ -33,7 +33,13 @@ prostate = mutate(prostate, lymph = as.factor(lymph))
 
 ```{r}
 library(rpart)
-
+tree.fit <- rpart(
+  lymph ~ age + acid + radio + gravite + taille,
+  data = prostate,
+  method = "class" # cet attribut indique qu'on veut un arbre
+  # Impurté
+  # parms = list(split = "gini") # Par defaut -> gini
+)
 ```
 
 On affiche ensuite l'arbre obtenu.
@@ -47,6 +53,20 @@ text(tree.fit, digits=3)
 #on peut afficher de l'information sur les partitions de cet arbre :
 print(tree.fit,digits=3)
 
+```
+
+```         
+nœud 1) racine  [n, erreurs, classe prédite, (proportion de 0, proportion de 1)]
+│
+├── nœud 2) décision : acid < seuil  [n, erreurs, classe prédite, (p0, p1)] *
+│
+└── nœud 3) décision : acid >= seuil  [n, erreurs, classe prédite, (p0, p1)]
+    │
+    ├── nœud 6) décision : radio = 0  [n, erreurs, classe prédite, (p0, p1)] *
+    │
+    └── nœud 7) décision : radio = 1  [n, erreurs, classe prédite, (p0, p1)] *
+    
+* Les feuilles
 ```
 
 Pour obtenir cet arbre, certains critères renseignés dans `rpart.control`contrôlent la manière dont on construit l'arbre.
