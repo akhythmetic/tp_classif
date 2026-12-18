@@ -19,7 +19,7 @@ I am working through them during my gap year to strengthen my skills and prepare
 │   └── TP3-RegLog.md
 ├── TP4-Arbres
 │   ├── TP4-Arbres.Rmd
-│   └── TP4-Arbres.md (soon)
+│   └── TP4-Arbres.md
 └── data
     └── prostate.csv
 ```
