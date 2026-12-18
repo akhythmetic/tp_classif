@@ -1,0 +1,184 @@
+---
+title: "TP4 : les arbres de décision"
+date: '2025-2026'
+output:
+  github_document:
+    toc: true            # table des matières
+    html_preview: false  # ne génère pas le .html de prévisualisation
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+```
+
+------------------------------------------------------------------------
+
+## Exercice 1
+
+**1)** On s'intéresse de nouveau aux données sur la prostate. Charger les données
+
+```{r}
+prostate <- read.csv(file = "../data/prostate.csv",
+                     sep = ";",
+                     dec = ".",
+                     header = TRUE)
+```
+
+Indiquons à `R`quelles sont les variables qualitatives.
+
+```{r, include=FALSE}
+prostate = mutate(prostate, radio = as.factor(radio))
+prostate = mutate(prostate, taille = as.factor(taille))
+prostate = mutate(prostate, gravite = as.factor(gravite))
+prostate = mutate(prostate, lymph = as.factor(lymph))
+```
+
+**Apprendre un arbre**
+
+**2)** Construire un arbre `tree.fit` avec la fonction `rpart` de la library `rpart`
+
+```{r}
+library(rpart)
+tree.fit <- rpart(
+  lymph ~ age + acid + radio + gravite + taille,
+  data = prostate,
+  method = "class" # cet attribut indique qu'on veut un arbre
+  # Impurté
+  # parms = list(split = "gini") # Par defaut -> gini
+)
+```
+
+On affiche ensuite l'arbre obtenu.
+
+```{r}
+# affichage de l'arborescence
+par(xpd=NA)#sinon le texte est parfois rogné
+plot(tree.fit)
+text(tree.fit, digits=3)
+
+#on peut afficher de l'information sur les partitions de cet arbre :
+print(tree.fit,digits=3)
+
+```
+
+```         
+nœud 1) racine  [n, erreurs, classe prédite, (proportion de 0, proportion de 1)]
+│
+├── nœud 2) décision : acid < seuil  [n, erreurs, classe prédite, (p0, p1)] *
+│
+└── nœud 3) décision : acid >= seuil  [n, erreurs, classe prédite, (p0, p1)]
+    │
+    ├── nœud 6) décision : radio = 0  [n, erreurs, classe prédite, (p0, p1)] *
+    │
+    └── nœud 7) décision : radio = 1  [n, erreurs, classe prédite, (p0, p1)] *
+    
+* Les feuilles
+```
+
+Pour obtenir cet arbre, certains critères renseignés dans `rpart.control`contrôlent la manière dont on construit l'arbre.
+
+Parmi les critères que l'on peut fixer, il y a le critère `cp` : le critère de complexité qui est relié au paramètre $\alpha$ du critère de complexité vu en cours. Automatiquement, la fonction `rpart` teste différentes valeurs pour ce paramètre par validation croisée (par défaut : une CV 10-folds). Voir e.g. la dernière réponse de ce lien pour plus de détails sur la manière dont cela est fait : (<https://stackoverflow.com/questions/27862280/tree-sizes-given-by-cp-table-in-rpart>)[<https://stackoverflow.com/questions/27862280/tree-sizes-given-by-cp-table-in-rpart>]
+
+```{r}
+?rpart.control
+
+#valeurs de l'accuracy (relative) xerror pour chaque valeur de CV
+printcp(tree.fit)
+plotcp(tree.fit)
+#on peut choisir la valeur de CV qui minimise l'erreur relative xerror et élager l'arbre en fonction 
+
+#On récupère le cp qui minimise l'erreur de CV
+bestcp <- tree.fit$cptable[which.min(tree.fit$cptable[,"xerror"]), "CP"]
+
+# On élague l'arbre avec ce cp (ici, le cp optimal est déjà à 0.01)
+pruned_fit <- prune(tree.fit, cp = bestcp)
+
+# 5. Visualisation (optionnelle)
+par(xpd=NA)#sinon le texte est parfois rogné
+plot(pruned_fit)
+text(tree.fit, digits=3)
+
+
+```
+
+- $R_\alpha(T) = R(T) + \alpha \, |T|$ **(tree score) = mesure d'erreur +** $\alpha$ **\* nombre de feuille**
+- $cp = \frac{\alpha}{R(T_{\text{racine}})}$ **(version normaliser de alpha)**
+- $R(T)$ **mesure d'erreur d'un arbre**
+- `nsplit` **nombre de decision dans l'arbre**
+- `rel error` **= erreurs / erreurs de la racine.**
+- pruned = élagué
+
+| Terme | Rôle |
+|------------------------------------|------------------------------------|
+| $\alpha$ (ou `cp`) | hyperparamètre qui pénalise les arbres **avec beaucoup de feuilles** |
+| `xerror` | score CV (erreur de test moyenne) associé à chaque valeur de `cp` |
+| Choix final | le `cp` qui minimise `xerror` (ou règle du 1-SE) |
+
+**3)** Prédire la classe prédite sur le jeu de données d'apprentissage/validation grâce à la fonction `predict`
+
+```{r}
+predict(tree.fit, newdata=prostate, type = "class") 
+```
+
+```{r}
+#on peut aussi renvoyer la probabilité d'appartenir à la classe prédite
+predict(tree.fit, newdata=prostate, type = "prob") 
+```
+
+```{r}
+# predict(..., type = "matrix") : une ligne par individu, avec les infos de sa feuille
+# col 1 : classe prédite (numéro) | col 2-3 : effectifs de chaque classe dans la feuille
+# col 4-5 : probabilités de chaque classe | dernière col : proportion des données d'apprentissage dans la feuille
+predict(tree.fit, newdata=prostate,type = "matrix")
+```
+
+**4)** Donner la matrice de confusion du modèle final (calculé sur le jeu de données d'apprentissage/validation). Dans l'idéal, il faudrait regarder les performances du modèle sur un jeu de données test. Mais le jeu de départ est assez petit (53 observations)
+
+```{r}
+y_hat <- predict(tree.fit, newdata=prostate, type = "class") 
+table(prédit = y_hat, réel = prostate$lymph)
+```
+
+**5)** Quel est le nombre de faux positifs ? faux négatifs ?
+
+> `FP` = 0
+>
+> `FN` = 11
+
+**6)** Calculer plusieurs métriques d'évaluation du modèle : l'accuracy, la précision, le rappel
+
+```{r}
+matrice_de_confusion <- table(prédit = y_hat, réel = prostate$lymph)
+TN= matrice_de_confusion[1,1]
+FN= matrice_de_confusion[1,2]
+FP= matrice_de_confusion[2,1]
+TP= matrice_de_confusion[2,2]
+
+# ---- ACCURACY ----
+accuracy <- (TP+TN)/sum(matrice_de_confusion)
+accuracy
+```
+
+```{r}
+# ---- PRECISION ----
+precision <- TP/(TP+FP)
+precision
+```
+
+```{r}
+# ---- RAPPEL ----
+rappel <- TP/(TP+FN)
+rappel
+```
+
+**7)** Installer le package 'rpart.plot' et exécuter le code ci-dessous. Que signifie chaque information mentionnée sur les noeuds de l'arbre représenté avec la fonction 'rpart.plot()' ?
+
+```{r}
+library(rpart.plot)
+```
+
+```{r}
+
+rpart.plot(tree.fit)
+```
